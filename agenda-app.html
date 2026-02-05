@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planejador de Agenda - Calendário Mensal</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Icons (Bootstrap Icons) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1:#0b1220;
+      --bg2:#0f1a33;
+      --card:#0f1b33cc;
+      --stroke:#24355f;
+      --text:#eaf0ff;
+      --muted:#9fb0d6;
+      --accent:#7c5cff;
+      --accent2:#24d2ff;
+      --danger:#ff4d6d;
+      --success:#22c55e;
+      --warn:#fbbf24;
+    }
+
+    body{
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, #1d2b66 0%, transparent 55%),
+        radial-gradient(900px 500px at 90% 10%, #0d4a7a 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    .glass{
+      background: var(--card);
+      border: 1px solid color-mix(in oklab, var(--stroke) 85%, transparent);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+    }
+
+    .brand-badge{
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      padding: .45rem .8rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in oklab, var(--stroke) 85%, transparent);
+      background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(36,210,255,.12));
+      color: var(--text);
+      font-weight: 600;
+      letter-spacing: .2px;
+    }
+
+    .brand-dot{
+      width: 12px; height: 12px; border-radius: 99px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 18px rgba(124,92,255,.55);
+    }
+
+    .control-label{
+      color: var(--muted);
+      font-size: .9rem;
+      margin-bottom: .35rem;
+    }
+
+    .form-select, .form-control{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      color: var(--text);
+    }
+    .form-select:focus, .form-control:focus{
+      border-color: rgba(124,92,255,.6);
+      box-shadow: 0 0 0 .25rem rgba(124,92,255,.15);
+      background: rgba(255,255,255,.07);
+      color: var(--text);
+    }
+    option{ color: #0a0f1c; }
+
+    .btn-accent{
+      background: linear-gradient(135deg, var(--accent), #5a7cff);
+      border: 0;
+      color: white;
+      box-shadow: 0 10px 25px rgba(124,92,255,.25);
+    }
+    .btn-accent:hover{
+      filter: brightness(1.05);
+      color: white;
+    }
+    .btn-soft{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      color: var(--text);
+    }
+    .btn-soft:hover{
+      background: rgba(255,255,255,.09);
+      color: var(--text);
+    }
+
+    .calendar-wrap{
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .calendar-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 16px 18px;
+      background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(36,210,255,.10));
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+
+    .calendar-title{
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+
+    .calendar-grid{
+      display:grid;
+      grid-template-columns: repeat(7, minmax(120px, 1fr));
+      background: rgba(255,255,255,.03);
+    }
+
+    @media (max-width: 1200px){
+      .calendar-grid{ grid-template-columns: repeat(7, minmax(95px, 1fr)); }
+    }
+    @media (max-width: 992px){
+      .calendar-grid{ grid-template-columns: repeat(7, minmax(85px, 1fr)); }
+    }
+    @media (max-width: 768px){
+      .calendar-grid{ grid-template-columns: repeat(2, 1fr); }
+      .weekday-row{ display:none; }
+    }
+
+    .weekday-row{
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0;
+      background: rgba(255,255,255,.05);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .weekday{
+      padding: 10px 12px;
+      text-transform: uppercase;
+      font-size: .75rem;
+      letter-spacing: .12rem;
+      color: var(--muted);
+      border-right: 1px solid rgba(255,255,255,.06);
+    }
+    .weekday:last-child{ border-right: none; }
+
+    .day{
+      position: relative;
+      min-height: 130px;
+      padding: 12px 12px 10px 12px;
+      border-right: 1px solid rgba(255,255,255,.06);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .day:hover{
+      background: rgba(255,255,255,.05);
+      transform: translateY(-1px);
+    }
+    .day.muted{
+      opacity: .35;
+      cursor: default;
+    }
+
+    .day-number{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .day-badge{
+      font-size: .72rem;
+      color: rgba(255,255,255,.88);
+      padding: .1rem .5rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+    }
+
+    .today{
+      outline: 2px solid rgba(36,210,255,.35);
+      outline-offset: -2px;
+      background: rgba(36,210,255,.06);
+    }
+
+    .activities{
+      margin-top: 10px;
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chip{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      line-height: 1.2;
+    }
+    .chip .text{
+      flex: 1;
+      font-size: .92rem;
+      color: rgba(255,255,255,.92);
+      word-break: break-word;
+    }
+    .chip .actions{
+      display:flex;
+      gap: 6px;
+    }
+    .icon-btn{
+      width: 30px; height: 30px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.92);
+    }
+    .icon-btn:hover{ background: rgba(255,255,255,.08); }
+    .icon-btn.danger{
+      border-color: rgba(255,77,109,.35);
+      background: rgba(255,77,109,.10);
+    }
+    .icon-btn.danger:hover{ background: rgba(255,77,109,.16); }
+
+    .hint{
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .toast-container{
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 2000;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>Planejador de Agenda • Calendário Mensal</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="btnHoje" class="btn btn-soft">
+          <i class="bi bi-calendar2-check me-1"></i> Ir para hoje
+        </button>
+        <button id="btnLimparMes" class="btn btn-soft">
+          <i class="bi bi-trash3 me-1"></i> Limpar mês
+        </button>
+        <button id="btnExportar" class="btn btn-accent">
+          <i class="bi bi-download me-1"></i> Exportar JSON
+        </button>
+      </div>
+    </div>
+
+    <div class="glass p-3 p-lg-4 mb-4">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-3">
+          <div class="control-label">Ano</div>
+          <select id="ddlAno" class="form-select"></select>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="control-label">Mês</div>
+          <select id="ddlMes" class="form-select"></select>
+        </div>
+        <div class="col-12 col-md-5">
+          <div class="hint">
+            <i class="bi bi-lightning-charge-fill me-1" style="color: var(--accent2)"></i>
+            Dica: clique em um dia para adicionar atividades. Clique no lápis para editar, na lixeira para remover.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calendar-wrap glass">
+      <div class="calendar-header">
+        <div>
+          <div class="calendar-title" id="calendarTitle">—</div>
+          <div class="hint" id="calendarSubtitle">—</div>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="btnPrev" class="btn btn-soft"><i class="bi bi-chevron-left"></i></button>
+          <button id="btnNext" class="btn btn-soft"><i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="weekday-row">
+        <div class="weekday">Dom</div>
+        <div class="weekday">Seg</div>
+        <div class="weekday">Ter</div>
+        <div class="weekday">Qua</div>
+        <div class="weekday">Qui</div>
+        <div class="weekday">Sex</div>
+        <div class="weekday">Sáb</div>
+      </div>
+
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Activities -->
+  <div class="modal fade" id="dayModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content" style="background:#0e1830; border:1px solid rgba(255,255,255,.12); color:var(--text); border-radius:16px;">
+        <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,.10);">
+          <div>
+            <h5 class="modal-title mb-1" id="modalTitle">Atividades</h5>
+            <div class="hint" id="modalSubtitle">—</div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="control-label">Nova atividade</label>
+              <div class="input-group">
+                <input id="txtAtividade" type="text" class="form-control" placeholder="Ex.: Estudar matemática às 19h, Academia, Reunião, etc.">
+                <button id="btnAdicionar" class="btn btn-accent">
+                  <i class="bi bi-plus-lg me-1"></i>Adicionar
+                </button>
+              </div>
+              <div class="hint mt-2">Enter também adiciona. (Dica: clique no texto para editar rapidamente.)</div>
+            </div>
+
+            <div class="col-12">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="control-label m-0">Atividades do dia</div>
+                <button id="btnLimparDia" class="btn btn-soft btn-sm">
+                  <i class="bi bi-x-circle me-1"></i>Limpar dia
+                </button>
+              </div>
+
+              <div id="listaAtividades" class="d-flex flex-column gap-2"></div>
+              <div id="listaVazia" class="hint mt-2">Nenhuma atividade ainda. Adicione acima.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,.10);">
+          <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container"></div>
+
+  <!-- jQuery + Bootstrap Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    (function(){
+      // ---------- Helpers ----------
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const keyFor = (y, m, d) => `agenda:${y}-${pad2(m)}-${pad2(d)}`; // m: 1-12
+      const monthNames = [
+        "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+        "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+      ];
+
+      function toast(msg, icon="bi-check2-circle", tone="ok"){
+        const id = "t" + Math.random().toString(16).slice(2);
+        const toneBg = tone==="danger" ? "rgba(255,77,109,.12)" : tone==="warn" ? "rgba(251,191,36,.12)" : "rgba(34,197,94,.12)";
+        const toneBr = tone==="danger" ? "rgba(255,77,109,.30)" : tone==="warn" ? "rgba(251,191,36,.30)" : "rgba(34,197,94,.30)";
+
+        const $t = $(`
+          <div id="${id}" class="toast align-items-center" role="alert" aria-live="assertive" aria-atomic="true"
+               style="background:${toneBg}; color:var(--text); border:1px solid ${toneBr}; border-radius:14px; overflow:hidden;">
+            <div class="d-flex">
+              <div class="toast-body">
+                <i class="bi ${icon} me-2"></i>${msg}
+              </div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+          </div>
+        `);
+
+        $(".toast-container").append($t);
+        const t = new bootstrap.Toast($t[0], { delay: 2400 });
+        t.show();
+        $t.on("hidden.bs.toast", () => $t.remove());
+      }
+
+      function getActivities(y, m, d){
+        const raw = localStorage.getItem(keyFor(y,m,d));
+        if(!raw) return [];
+        try {
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+
+      function setActivities(y, m, d, arr){
+        localStorage.setItem(keyFor(y,m,d), JSON.stringify(arr));
+      }
+
+      function clearMonth(y, m){
+        // remove all keys for month
+        const prefix = `agenda:${y}-${pad2(m)}-`;
+        const toDelete = [];
+        for(let i=0;i<localStorage.length;i++){
+          const k = localStorage.key(i);
+          if(k && k.startsWith(prefix)) toDelete.push(k);
+        }
+        toDelete.forEach(k => localStorage.removeItem(k));
+      }
+
+      function buildYearOptions($ddl, centerYear){
+        const start = centerYear - 7;
+        const end   = centerYear + 7;
+        $ddl.empty();
+        for(let y=start; y<=end; y++){
+          $ddl.append(`<option value="${y}">${y}</option>`);
+        }
+      }
+
+      function buildMonthOptions($ddl){
+        $ddl.empty();
+        monthNames.forEach((name, idx) => {
+          $ddl.append(`<option value="${idx+1}">${name}</option>`);
+        });
+      }
+
+      // ---------- State ----------
+      const now = new Date();
+      let currentYear = now.getFullYear();
+      let currentMonth = now.getMonth() + 1; // 1-12
+
+      let selectedDay = null; // {y,m,d}
+
+      // ---------- UI refs ----------
+      const $ddlAno = $("#ddlAno");
+      const $ddlMes = $("#ddlMes");
+      const $grid = $("#calendarGrid");
+      const $title = $("#calendarTitle");
+      const $subtitle = $("#calendarSubtitle");
+
+      const $modal = $("#dayModal");
+      const modal = new bootstrap.Modal($modal[0]);
+
+      const $modalTitle = $("#modalTitle");
+      const $modalSubtitle = $("#modalSubtitle");
+      const $txtAtividade = $("#txtAtividade");
+      const $listaAtividades = $("#listaAtividades");
+      const $listaVazia = $("#listaVazia");
+
+      // ---------- Calendar render ----------
+      function renderCalendar(y, m){
+        currentYear = y;
+        currentMonth = m;
+
+        // Header
+        $title.text(`${monthNames[m-1]} de ${y}`);
+
+        // First day of month
+        const first = new Date(y, m-1, 1);
+        const firstDow = first.getDay(); // 0=Sun
+        const daysInMonth = new Date(y, m, 0).getDate();
+
+        // In a month view, fill prefix blanks then days.
+        const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+        const todayY = now.getFullYear();
+        const todayM = now.getMonth() + 1;
+        const todayD = now.getDate();
+
+        // Subtitle
+        const totalActivities = countMonthActivities(y, m);
+        $subtitle.html(`<i class="bi bi-list-check me-1"></i>${totalActivities} atividade(s) no mês • Clique em um dia para gerenciar`);
+
+        $grid.empty();
+
+        for(let cell=0; cell<totalCells; cell++){
+          const dayNum = cell - firstDow + 1;
+          const isValid = dayNum >= 1 && dayNum <= daysInMonth;
+
+          if(!isValid){
+            $grid.append(`
+              <div class="day muted" aria-hidden="true">
+                <div class="day-number"><span>—</span></div>
+              </div>
+            `);
+            continue;
+          }
+
+          const acts = getActivities(y, m, dayNum);
+          const badge = acts.length ? `<span class="day-badge">${acts.length} item(s)</span>` : `<span class="day-badge" style="opacity:.55">vazio</span>`;
+
+          const isToday = (y===todayY && m===todayM && dayNum===todayD);
+          const dayClasses = `day ${isToday ? "today" : ""}`;
+
+          // Activity chips preview (limit 2)
+          let preview = "";
+          if(acts.length){
+            const top = acts.slice(0,2);
+            preview = top.map(a => `
+              <div class="chip" style="padding:6px 8px; border-radius:12px;">
+                <div class="text" style="font-size:.86rem;">${escapeHtml(a.text)}</div>
+              </div>
+            `).join("");
+            if(acts.length > 2){
+              preview += `<div class="hint">+${acts.length - 2} mais</div>`;
+            }
+          } else {
+            preview = `<div class="hint">Clique para adicionar</div>`;
+          }
+
+          const isoKey = `${y}-${pad2(m)}-${pad2(dayNum)}`;
+
+          $grid.append(`
+            <div class="${dayClasses}" data-date="${isoKey}">
+              <div class="day-number">
+                <span>${dayNum}</span>
+                ${badge}
+              </div>
+              <div class="activities">${preview}</div>
+            </div>
+          `);
+        }
+      }
+	  
+      function countMonthActivities(y, m){
+        let total = 0;
+        const daysInMonth = new Date(y, m, 0).getDate();
+        for(let d=1; d<=daysInMonth; d++){
+          total += getActivities(y, m, d).length;
+        }
+        return total;
+      }
+
+      function openDayModal(y, m, d){
+        selectedDay = { y, m, d };
+        const dateObj = new Date(y, m-1, d);
+
+        const dow = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dateObj.getDay()];
+        $modalTitle.text(`Atividades • ${dow}, ${d} de ${monthNames[m-1]}`);
+        $modalSubtitle.text(`Data: ${y}-${pad2(m)}-${pad2(d)} • Suas alterações são salvas automaticamente`);
+
+        $txtAtividade.val("").trigger("focus");
+        renderDayList();
+        modal.show();
+      }
+
+      function renderDayList(){
+        const { y, m, d } = selectedDay;
+        const acts = getActivities(y, m, d);
+
+        $listaAtividades.empty();
+
+        if(!acts.length){
+          $listaVazia.show();
+          return;
+        }
+        $listaVazia.hide();
+
+        acts.forEach((a, idx) => {
+          const safe = escapeHtml(a.text);
+          $listaAtividades.append(`
+            <div class="chip" data-idx="${idx}">
+              <div class="text" title="Clique para editar">${safe}</div>
+              <div class="actions">
+                <button class="icon-btn btn-edit" title="Editar">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <button class="icon-btn danger btn-del" title="Remover">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </div>
+          `);
+        });
+      }
+
+      function addActivity(text){
+        const t = (text || "").trim();
+        if(!t){
+          toast("Digite uma atividade antes de adicionar.", "bi-exclamation-triangle", "warn");
+          return;
+        }
+
+        const { y, m, d } = selectedDay;
+        const acts = getActivities(y, m, d);
+        acts.push({ text: t, createdAt: new Date().toISOString() });
+        setActivities(y, m, d, acts);
+
+        $txtAtividade.val("").trigger("focus");
+        renderDayList();
+        renderCalendar(currentYear, currentMonth);
+        toast("Atividade adicionada!", "bi-check2-circle", "ok");
+      }
+
+      function editActivity(idx){
+        const { y, m, d } = selectedDay;
+        const acts = getActivities(y, m, d);
+        const current = acts[idx];
+        if(!current) return;
+
+        const next = prompt("Editar atividade:", current.text);
+        if(next === null) return; // cancel
+        const trimmed = next.trim();
+
+        if(!trimmed){
+          toast("Texto vazio. Nada foi alterado.", "bi-exclamation-triangle", "warn");
+          return;
+        }
+
+        acts[idx].text = trimmed;
+        acts[idx].updatedAt = new Date().toISOString();
+        setActivities(y, m, d, acts);
+
+        renderDayList();
+        renderCalendar(currentYear, currentMonth);
+        toast("Atividade atualizada!", "bi-check2-circle", "ok");
+      }
+
+      function removeActivity(idx){
+        const { y, m, d } = selectedDay;
+        const acts = getActivities(y, m, d);
+        if(idx < 0 || idx >= acts.length) return;
+
+        const ok = confirm("Remover esta atividade?");
+        if(!ok) return;
+
+        acts.splice(idx, 1);
+        setActivities(y, m, d, acts);
+
+        renderDayList();
+        renderCalendar(currentYear, currentMonth);
+        toast("Atividade removida.", "bi-trash3", "danger");
+      }
+
+      function clearDay(){
+        const { y, m, d } = selectedDay;
+        const ok = confirm("Limpar todas as atividades deste dia?");
+        if(!ok) return;
+        setActivities(y, m, d, []);
+        renderDayList();
+        renderCalendar(currentYear, currentMonth);
+        toast("Dia limpo.", "bi-x-circle", "danger");
+      }
+
+      function exportMonthJson(y, m){
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const payload = {
+          year: y,
+          month: m,
+          monthName: monthNames[m-1],
+          exportedAt: new Date().toISOString(),
+          days: {}
+        };
+
+        for(let d=1; d<=daysInMonth; d++){
+          const acts = getActivities(y, m, d);
+          if(acts.length){
+            payload.days[String(d)] = acts;
+          }
+        }
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `agenda-${y}-${pad2(m)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        URL.revokeObjectURL(url);
+      }
+
+      function escapeHtml(str){
+        return String(str)
+          .replaceAll("&","&amp;")
+          .replaceAll("<","&lt;")
+          .replaceAll(">","&gt;")
+          .replaceAll('"',"&quot;")
+          .replaceAll("'","&#039;");
+      }
+
+      // ---------- Events ----------
+      $(document).on("click", ".day:not(.muted)", function(){
+        const iso = $(this).data("date"); // YYYY-MM-DD
+        const [yy, mm, dd] = iso.split("-").map(n => parseInt(n,10));
+        openDayModal(yy, mm, dd);
+      });
+
+      $("#btnAdicionar").on("click", () => addActivity($txtAtividade.val()));
+      $txtAtividade.on("keydown", (e) => {
+        if(e.key === "Enter"){
+          e.preventDefault();
+          addActivity($txtAtividade.val());
+        }
+      });
+
+      $(document).on("click", ".btn-edit", function(e){
+        e.stopPropagation();
+        const idx = parseInt($(this).closest(".chip").data("idx"), 10);
+        editActivity(idx);
+      });
+
+      $(document).on("click", ".btn-del", function(e){
+        e.stopPropagation();
+        const idx = parseInt($(this).closest(".chip").data("idx"), 10);
+        removeActivity(idx);
+      });
+
+      // quick edit on text click
+      $(document).on("click", ".chip .text", function(e){
+        e.stopPropagation();
+        const idx = parseInt($(this).closest(".chip").data("idx"), 10);
+        editActivity(idx);
+      });
+
+      $("#btnLimparDia").on("click", clearDay);
+
+      $ddlAno.on("change", function(){
+        renderCalendar(parseInt(this.value,10), parseInt($ddlMes.val(),10));
+      });
+
+      $ddlMes.on("change", function(){
+        renderCalendar(parseInt($ddlAno.val(),10), parseInt(this.value,10));
+      });
+
+      $("#btnPrev").on("click", function(){
+        let y = parseInt($ddlAno.val(),10);
+        let m = parseInt($ddlMes.val(),10);
+        m--;
+        if(m < 1){ m = 12; y--; }
+        ensureYearInRange(y);
+        $ddlAno.val(y);
+        $ddlMes.val(m);
+        renderCalendar(y,m);
+      });
+
+      $("#btnNext").on("click", function(){
+        let y = parseInt($ddlAno.val(),10);
+        let m = parseInt($ddlMes.val(),10);
+        m++;
+        if(m > 12){ m = 1; y++; }
+        ensureYearInRange(y);
+        $ddlAno.val(y);
+        $ddlMes.val(m);
+        renderCalendar(y,m);
+      });
+
+      $("#btnHoje").on("click", function(){
+        const y = now.getFullYear();
+        const m = now.getMonth()+1;
+        ensureYearInRange(y);
+        $ddlAno.val(y);
+        $ddlMes.val(m);
+        renderCalendar(y,m);
+        toast("Mostrando o mês atual.", "bi-calendar2-check", "ok");
+      });
+
+      $("#btnLimparMes").on("click", function(){
+        const y = parseInt($ddlAno.val(),10);
+        const m = parseInt($ddlMes.val(),10);
+        const ok = confirm(`Limpar TODAS as atividades de ${monthNames[m-1]} de ${y}?`);
+        if(!ok) return;
+
+        clearMonth(y, m);
+        renderCalendar(y,m);
+        toast("Mês limpo.", "bi-trash3", "danger");
+      });
+
+      $("#btnExportar").on("click", function(){
+        const y = parseInt($ddlAno.val(),10);
+        const m = parseInt($ddlMes.val(),10);
+        exportMonthJson(y, m);
+        toast("Exportação iniciada.", "bi-download", "ok");
+      });
+
+      function ensureYearInRange(targetYear){
+        // If targetYear isn't present, rebuild around it.
+        const exists = $ddlAno.find(`option[value="${targetYear}"]`).length > 0;
+        if(!exists){
+          buildYearOptions($ddlAno, targetYear);
+        }
+      }
+
+      // ---------- Init ----------
+      buildYearOptions($ddlAno, currentYear);
+      buildMonthOptions($ddlMes);
+
+      $ddlAno.val(currentYear);
+      $ddlMes.val(currentMonth);
+
+      renderCalendar(currentYear, currentMonth);
+    })();
+  </script>
+</body>
+</html>	  
